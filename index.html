@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Related Work Researcher</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #222;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* Two-column layout — each half the screen */
+    .layout {
+      display: flex;
+      gap: 1.5rem;
+      max-width: 1600px;
+      margin: 0 auto;
+      align-items: flex-start;
+    }
+    .main { flex: 1; min-width: 0; }
+
+    /* Right column — equal width, sticky */
+    .right-col {
+      flex: 1;
+      min-width: 0;
+      position: sticky;
+      top: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* Downloads sidebar — compact */
+    .sidebar {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      max-height: 22vh;
+      flex-shrink: 0;
+    }
+    .sidebar .sidebar-title {
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.4rem;
+    }
+    #download-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    /* Q&A panel — shrinks to content, scrollable messages */
+    .qa-panel {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+    #qa-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      max-height: 40vh;
+      overflow-y: auto;
+    }
+    #qa-messages:empty {
+      display: none;
+    }
+    .qa-msg-user {
+      background: #eef2f8;
+      border-radius: 6px;
+      padding: 0.45rem 0.7rem;
+      font-size: 0.8rem;
+      color: #1a3e72;
+      font-weight: 600;
+      align-self: flex-end;
+      max-width: 92%;
+    }
+    .qa-msg-ai {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.8rem;
+      color: #333;
+      line-height: 1.55;
+      white-space: pre-wrap;
+    }
+    .qa-msg-error { color: #c0392b; font-size: 0.8rem; font-style: italic; }
+    .qa-input-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .qa-input-row textarea {
+      width: 100%;
+      padding: 0.5rem 0.7rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      min-height: 60px;
+    }
+    .qa-input-row textarea:focus { border-color: #4a6fa5; }
+    .qa-input-row button {
+      align-self: flex-end;
+      padding: 0.38rem 1rem;
+      background: #4a6fa5;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .qa-input-row button:hover:not(:disabled) { background: #3a5a8f; }
+    .qa-input-row button:disabled { background: #9ab0cc; cursor: not-allowed; }
+
+    /* Paper selection */
+    .paper-select-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 0.3rem;
+    }
+    .paper-select-header button {
+      background: none;
+      border: none;
+      font-size: 0.72rem;
+      color: #4a6fa5;
+      cursor: pointer;
+      padding: 0;
+      font-weight: 600;
+    }
+    .paper-select-header button:hover { text-decoration: underline; }
+    .paper-select-list {
+      max-height: 20vh;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+      padding: 0.3rem 0.5rem;
+      margin-bottom: 0.5rem;
+      background: #fafbfc;
+    }
+    .paper-select-list label {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+      padding: 0.18rem 0;
+      font-size: 0.76rem;
+      color: #333;
+      cursor: pointer;
+      line-height: 1.35;
+    }
+    .paper-select-list label:hover { color: #4a6fa5; }
+    .paper-select-list input[type=checkbox] { margin-top: 2px; flex-shrink: 0; cursor: pointer; }
+    .paper-select-empty { font-size: 0.76rem; color: #aaa; text-align: center; padding: 0.4rem 0; }
+    .sidebar-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid #e8edf4;
+    }
+    .sidebar-empty { font-size: 0.83rem; color: #aaa; text-align: center; padding: 1rem 0; }
+    .dl-item {
+      padding: 0.3rem 0;
+      border-bottom: 1px solid #f0f2f5;
+    }
+    .dl-item:last-child { border-bottom: none; }
+    .dl-item-title {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: #1a3e72;
+      line-height: 1.35;
+      margin-bottom: 0.1rem;
+      word-break: break-word;
+    }
+    .dl-item-meta {
+      font-size: 0.7rem;
+      color: #888;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .dl-item-meta a {
+      color: #4a6fa5;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .dl-item-meta a:hover { text-decoration: underline; }
+
+    /* Sidebar tabs */
+    .sb-tab-bar {
+      display: flex;
+      gap: 2px;
+      margin-bottom: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .sb-tab-btn {
+      flex: 1;
+      min-width: 28px;
+      padding: 0.25rem 0.3rem;
+      background: #f0f2f5;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      color: #888;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sb-tab-btn:hover  { background: #e8edf4; color: #4a6fa5; }
+    .sb-tab-btn.active { background: #4a6fa5; color: #fff; border-color: #4a6fa5; }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.8rem;
+    }
+    header h1 { font-size: 1.75rem; font-weight: 700; color: #1a1a2e; }
+    header p  { margin-top: 0.35rem; color: #666; font-size: 0.93rem; }
+
+    /* Search */
+    .search-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1.4rem;
+    }
+    .search-bar input {
+      flex: 1;
+      padding: 0.72rem 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 1rem;
+      outline: none;
+      background: #fff;
+      transition: border-color 0.2s;
+    }
+    .search-bar input:focus { border-color: #4a6fa5; box-shadow: 0 0 0 2px rgba(74,111,165,0.15); }
+    .search-bar button {
+      padding: 0.72rem 1.5rem;
+      background: #4a6fa5;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    .search-bar button:hover   { background: #3a5a8f; }
+    .search-bar button:disabled { background: #9ab0cc; cursor: not-allowed; }
+
+    /* Status */
+    #status {
+      text-align: center;
+      font-size: 0.92rem;
+      color: #555;
+      min-height: 1.3rem;
+      margin-bottom: 1rem;
+    }
+    #status.error { color: #c0392b; }
+
+    /* Scoring legend */
+    #legend {
+      margin-bottom: 1.2rem;
+      display: none;
+      font-size: 0.8rem;
+      color: #666;
+      text-align: center;
+    }
+    #legend span { margin: 0 0.5rem; }
+
+    /* Tabs */
+    #tab-container { }
+
+    .tab-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 2px solid #d0d7e3;
+      margin-bottom: 1.2rem;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 0.6rem 0.4rem;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #888;
+      transition: color 0.15s, border-color 0.15s;
+      text-align: center;
+    }
+    .tab-btn:hover { color: #4a6fa5; }
+    .tab-btn.active {
+      color: #4a6fa5;
+      border-bottom-color: #4a6fa5;
+    }
+    .tab-btn .tier-label { display: block; font-size: 0.72rem; font-weight: 400; color: #aaa; margin-top: 1px; }
+    .tab-btn.active .tier-label { color: #7aa0cb; }
+
+    /* Cards */
+    .cards { display: flex; flex-direction: column; gap: 0.85rem; }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      position: relative;
+    }
+
+    .card-header { display: flex; align-items: flex-start; gap: 0.6rem; }
+
+    .rank-badge {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #eef2f8;
+      color: #4a6fa5;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .card-title {
+      font-size: 0.97rem;
+      font-weight: 600;
+      line-height: 1.45;
+      flex: 1;
+    }
+    .card-title a { color: #1a3e72; text-decoration: none; }
+    .card-title a:hover { text-decoration: underline; }
+
+    .card-meta {
+      font-size: 0.8rem;
+      color: #666;
+      margin-top: 0.45rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .meta-authors { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .badge {
+      flex-shrink: 0;
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 10px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-venue   { background: #e8f0fe; color: #2c5fad; }
+    .badge-year    { background: #e8f5e9; color: #2d7a3f; }
+    .badge-cite    { background: #fff3e0; color: #b45309; }
+    .badge-score   { background: #f3f0ff; color: #6d28d9; }
+
+    .card-snippet {
+      font-size: 0.87rem;
+      color: #4a4a4a;
+      margin-top: 0.5rem;
+      line-height: 1.55;
+    }
+
+    .card-footer {
+      margin-top: 0.65rem;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-download {
+      padding: 0.3rem 0.85rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid #4a6fa5;
+      border-radius: 5px;
+      background: #fff;
+      color: #4a6fa5;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .btn-download:hover:not(:disabled)  { background: #4a6fa5; color: #fff; }
+    .btn-download:disabled              { cursor: not-allowed; opacity: 0.7; }
+    .btn-download.done                  { border-color: #27ae60; color: #27ae60; }
+    .btn-download.error                 { border-color: #c0392b; color: #c0392b; }
+
+    .no-results {
+      text-align: center;
+      color: #888;
+      padding: 2rem 0;
+      font-size: 0.93rem;
+    }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid #ccc;
+      border-top-color: #4a6fa5;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 5px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Related Work Researcher</h1>
+  <p>Search 50 papers from Google Scholar, ranked by relevance, venue quality, and recency</p>
+</header>
+
+<div class="layout">
+  <div class="main">
+    <div class="search-bar">
+      <input id="query" type="text" placeholder="e.g. transformer attention mechanism" />
+      <button id="btn" onclick="doSearch()">Search 50</button>
+    </div>
+
+    <div id="status"></div>
+
+    <div id="legend">
+      <span>Score = </span>
+      <span>📌 Relevance (0–25)</span>
+      <span>+</span>
+      <span>🏛 Top venue (0–25)</span>
+      <span>+</span>
+      <span>🕐 Recency (0–25)</span>
+      <span>+</span>
+      <span>📊 Citations (0–25)</span>
+    </div>
+
+    <div id="tab-container" style="display:none">
+      <div class="tab-bar" id="tab-bar"></div>
+      <div id="tab-content"></div>
+    </div>
+  </div>
+
+  <div class="right-col">
+    <div class="qa-panel">
+      <div class="sidebar-title">Ask About Papers</div>
+      <div class="paper-select-header">
+        <span>Papers to query</span>
+        <button onclick="toggleAllPapers()">Select all / None</button>
+      </div>
+      <div class="paper-select-list" id="paper-select-list">
+        <p class="paper-select-empty">No papers downloaded yet.</p>
+      </div>
+      <div id="qa-messages"></div>
+      <div class="qa-input-row">
+        <textarea id="qa-input" placeholder="Ask a question about the selected papers…"></textarea>
+        <div style="display:flex;gap:0.5rem;justify-content:flex-end">
+          <button id="qa-clear-btn" onclick="clearHistory()" style="background:#e2e8f0;color:#555;border:none;border-radius:6px;padding:0.38rem 0.8rem;font-size:0.8rem;cursor:pointer;">Clear history</button>
+          <button id="qa-btn" onclick="askQuestion()">Ask</button>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="sidebar-title">Downloaded Papers</div>
+      <div id="download-list">
+        <p class="sidebar-empty">No papers downloaded yet.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+  const TAB_LABELS = [
+    { label: "Tab 1", tier: "Top Picks" },
+    { label: "Tab 2", tier: "Strong" },
+    { label: "Tab 3", tier: "Relevant" },
+    { label: "Tab 4", tier: "Related" },
+    { label: "Tab 5", tier: "Exploratory" },
+  ];
+
+  let allTabs = [];
+  let activeTab = 0;
+
+  document.getElementById("query").addEventListener("keydown", e => {
+    if (e.key === "Enter") doSearch();
+  });
+
+  fetchDownloads();
+
+  async function doSearch() {
+    const query = document.getElementById("query").value.trim();
+    if (!query) return;
+
+    const btn = document.getElementById("btn");
+    const statusEl = document.getElementById("status");
+    const container = document.getElementById("tab-container");
+    const legend = document.getElementById("legend");
+
+    btn.disabled = true;
+    container.style.display = "none";
+    legend.style.display = "none";
+    statusEl.className = "";
+    statusEl.innerHTML = '<span class="spinner"></span>Fetching 50 papers…';
+
+    try {
+      const resp = await fetch("/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query }),
+      });
+      const data = await resp.json();
+
+      if (!resp.ok) throw new Error(data.error || "Server error");
+      if (!data.tabs || data.tabs.every(t => t.length === 0)) {
+        statusEl.className = "error";
+        statusEl.textContent = "No results found.";
+        return;
+      }
+
+      allTabs = data.tabs;
+      statusEl.textContent = `${data.total} papers found — ranked by relevance, venue, recency & citations`;
+      legend.style.display = "block";
+      renderTabs();
+      switchTab(0);
+      container.style.display = "block";
+
+    } catch (err) {
+      statusEl.className = "error";
+      statusEl.textContent = "Error: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderTabs() {
+    const bar = document.getElementById("tab-bar");
+    bar.innerHTML = TAB_LABELS.map((t, i) => {
+      const count = allTabs[i] ? allTabs[i].length : 0;
+      return `<button class="tab-btn" id="tbtn-${i}" onclick="switchTab(${i})">
+        ${t.label} <span style="color:#aaa;font-weight:400">(${count})</span>
+        <span class="tier-label">${t.tier}</span>
+      </button>`;
+    }).join("");
+  }
+
+  function switchTab(idx) {
+    activeTab = idx;
+    document.querySelectorAll(".tab-btn").forEach((b, i) => {
+      b.classList.toggle("active", i === idx);
+    });
+    const papers = allTabs[idx] || [];
+    const globalOffset = idx * 10;
+    const content = document.getElementById("tab-content");
+    if (papers.length === 0) {
+      content.innerHTML = '<div class="no-results">No papers in this tier.</div>';
+      return;
+    }
+    content.innerHTML = `<div class="cards">${papers.map((p, i) =>
+      renderCard(p, globalOffset + i + 1)
+    ).join("")}</div>`;
+  }
+
+  function renderCard(paper, rank) {
+    const titleHtml = paper.url
+      ? `<a href="${esc(paper.url)}" target="_blank" rel="noopener">${esc(paper.title || "Untitled")}</a>`
+      : esc(paper.title || "Untitled");
+
+    const venueShort = paper.venue ? truncate(paper.venue, 40) : "";
+    const venueBadge  = venueShort ? `<span class="badge badge-venue">${esc(venueShort)}</span>` : "";
+    const yearBadge   = paper.year  ? `<span class="badge badge-year">${esc(paper.year)}</span>` : "";
+    const citeBadge   = paper.citations > 0
+      ? `<span class="badge badge-cite">${fmtCite(paper.citations)} cited</span>` : "";
+    const scoreBadge  = paper.score != null
+      ? `<span class="badge badge-score">score ${paper.score}</span>` : "";
+
+    return `
+      <div class="card" id="card-${rank}">
+        <div class="card-header">
+          <div class="rank-badge">${rank}</div>
+          <div class="card-title">${titleHtml}</div>
+        </div>
+        <div class="card-meta">
+          ${paper.authors ? `<span class="meta-authors">${esc(paper.authors)}</span>` : ""}
+          ${yearBadge}${venueBadge}${citeBadge}${scoreBadge}
+        </div>
+        ${paper.snippet ? `<div class="card-snippet">${esc(paper.snippet)}</div>` : ""}
+        <div class="card-footer">
+          <button class="btn-download" id="dl-${rank}"
+            data-url="${esc(paper.url || '')}"
+            data-title="${esc(paper.title || 'paper')}"
+            data-pdf="${esc(paper.pdf_url || '')}"
+            onclick="downloadPaper(this, ${rank})">
+            Download PDF
+          </button>
+        </div>
+      </div>`;
+  }
+
+  async function downloadPaper(btn, rank) {
+    const url    = btn.dataset.url;
+    const title  = btn.dataset.title;
+    const pdfUrl = btn.dataset.pdf;
+    if (!url) {
+      btn.textContent = "No link";
+      btn.classList.add("error");
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = "Downloading…";
+
+    try {
+      const resp = await fetch("/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, title, pdf_url: pdfUrl }),
+      });
+
+      if (!resp.ok) {
+        const data = await resp.json();
+        throw new Error(data.error || "Download failed");
+      }
+
+      const blob = await resp.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = title.replace(/[^\w\s-]/g, "").trim().replace(/\s+/g, "_").slice(0, 80) + ".pdf";
+      a.click();
+      URL.revokeObjectURL(a.href);
+
+      btn.textContent = "Downloaded";
+      btn.classList.add("done");
+      fetchDownloads();
+    } catch (err) {
+      btn.textContent = "Not found";
+      btn.classList.add("error");
+      btn.title = err.message;
+      btn.disabled = false;
+    }
+  }
+
+  let dlTabs = [];
+  let activeDlTab = 0;
+
+  async function fetchDownloads() {
+    try {
+      const resp = await fetch("/downloads");
+      const files = await resp.json();
+      const list = document.getElementById("download-list");
+
+      // Update paper-select checkboxes (preserve existing checked state)
+      const selectList = document.getElementById("paper-select-list");
+      const prevChecked = new Set(
+        [...document.querySelectorAll(".paper-checkbox:checked")].map(cb => cb.value)
+      );
+      if (!files.length) {
+        selectList.innerHTML = '<p class="paper-select-empty">No papers downloaded yet.</p>';
+        list.innerHTML = '<p class="sidebar-empty">No papers downloaded yet.</p>';
+        return;
+      }
+      selectList.innerHTML = files.map(f => `
+        <label>
+          <input type="checkbox" class="paper-checkbox" value="${esc(f.filename)}"
+            ${prevChecked.size === 0 || prevChecked.has(f.filename) ? "checked" : ""}>
+          ${esc(f.title)}
+        </label>`).join("");
+
+      // Split into pages of 5
+      dlTabs = [];
+      for (let i = 0; i < files.length; i += 5) dlTabs.push(files.slice(i, i + 5));
+
+      renderDlTabs();
+      switchDlTab(activeDlTab < dlTabs.length ? activeDlTab : 0);
+
+      // Mark already-downloaded buttons as done
+      const downloaded = new Set(files.map(f => normTitle(f.title)));
+      document.querySelectorAll(".btn-download:not(.done):not(.error)").forEach(btn => {
+        if (downloaded.has(normTitle(btn.dataset.title || ""))) {
+          btn.textContent = "Downloaded";
+          btn.classList.add("done");
+          btn.disabled = true;
+        }
+      });
+    } catch (_) {}
+  }
+
+  function toggleAllPapers() {
+    const boxes = [...document.querySelectorAll(".paper-checkbox")];
+    const allChecked = boxes.every(cb => cb.checked);
+    boxes.forEach(cb => cb.checked = !allChecked);
+  }
+
+  function renderDlTabs() {
+    const list = document.getElementById("download-list");
+    if (dlTabs.length <= 1) {
+      // No tab bar needed for a single page
+      list.innerHTML = renderDlItems(dlTabs[0] || []);
+      return;
+    }
+    const bar = dlTabs.map((_, i) => `
+      <button class="sb-tab-btn${i === activeDlTab ? ' active' : ''}"
+        onclick="switchDlTab(${i})">${i + 1}</button>`).join("");
+    list.innerHTML = `<div class="sb-tab-bar">${bar}</div><div id="dl-page"></div>`;
+  }
+
+  function switchDlTab(idx) {
+    activeDlTab = idx;
+    if (dlTabs.length <= 1) return;
+    document.querySelectorAll(".sb-tab-btn").forEach((b, i) =>
+      b.classList.toggle("active", i === idx));
+    document.getElementById("dl-page").innerHTML = renderDlItems(dlTabs[idx] || []);
+  }
+
+  function renderDlItems(files) {
+    return files.map(f => `
+      <div class="dl-item">
+        <div class="dl-item-title">${esc(f.title)}</div>
+        <div class="dl-item-meta">
+          <span>${fmtSize(f.size)}</span>
+          <a href="/files/${encodeURIComponent(f.filename)}" target="_blank">Open</a>
+        </div>
+      </div>`).join("");
+  }
+
+  document.getElementById("qa-input").addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); askQuestion(); }
+  });
+
+  // Conversation history: [{role: "user"|"assistant", content: "..."}]
+  let conversationHistory = [];
+
+  function clearHistory() {
+    conversationHistory = [];
+    document.getElementById("qa-messages").innerHTML = "";
+  }
+
+  async function askQuestion() {
+    const input = document.getElementById("qa-input");
+    const btn   = document.getElementById("qa-btn");
+    const msgs  = document.getElementById("qa-messages");
+    const question = input.value.trim();
+    if (!question) return;
+
+    // Append user bubble
+    msgs.innerHTML += `<div class="qa-msg-user">${esc(question)}</div>`;
+    input.value = "";
+    btn.disabled = true;
+
+    // Thinking placeholder
+    const thinkingId = "qa-thinking-" + Date.now();
+    msgs.innerHTML += `<div class="qa-msg-ai" id="${thinkingId}"><span class="spinner"></span>Thinking…</div>`;
+    msgs.scrollTop = msgs.scrollHeight;
+
+    try {
+      const resp = await fetch("/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question,
+          files: [...document.querySelectorAll(".paper-checkbox:checked")].map(cb => cb.value),
+          history: conversationHistory,
+        }),
+      });
+      const data = await resp.json();
+      const thinking = document.getElementById(thinkingId);
+      if (!resp.ok) {
+        thinking.className = "qa-msg-error";
+        thinking.textContent = data.error || "Error getting answer.";
+      } else {
+        thinking.textContent = data.answer;
+        // Update history with this turn (store plain question + answer, not RAG context)
+        conversationHistory.push({ role: "user", content: question });
+        conversationHistory.push({ role: "assistant", content: data.answer });
+      }
+    } catch (err) {
+      const thinking = document.getElementById(thinkingId);
+      if (thinking) { thinking.className = "qa-msg-error"; thinking.textContent = err.message; }
+    } finally {
+      btn.disabled = false;
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+  }
+
+  function normTitle(s) {
+    return String(s).toLowerCase().replace(/[^\w\s]/g, "").replace(/\s+/g, " ").trim();
+  }
+
+  function fmtSize(b) {
+    if (b >= 1e6) return (b / 1e6).toFixed(1) + " MB";
+    if (b >= 1e3) return (b / 1e3).toFixed(0) + " KB";
+    return b + " B";
+  }
+
+  function esc(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function truncate(s, n) { return s.length > n ? s.slice(0, n) + "…" : s; }
+  function fmtCite(n) { return n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n); }
+</script>
+</body>
+</html>
